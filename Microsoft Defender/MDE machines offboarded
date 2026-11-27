@@ -1,0 +1,24 @@
+DeviceInfo
+| where OnboardingStatus != "Onboarded"
+| where DeviceCategory == "Endpoint"
+| where DeviceType in ("Server", "Workstation")
+| summarize arg_max(Timestamp, *) by DeviceId
+| join kind=leftouter (
+    DeviceTvmInfoGathering
+    | summarize arg_max(LastSeenTime, *) by DeviceId
+    | project DeviceId, LastSeenTime
+) on DeviceId
+| extend DELTA = datetime_diff('day', LastSeenTime, now())
+| where DELTA <= 60
+| project
+    Timestamp,
+    DeviceId,
+    DeviceName,
+    MachineGroup,
+    OSPlatform,
+    OSBuild,
+    OSVersion,
+    OnboardingStatus,
+    LastSeenTime,
+    DELTA
+| order by Timestamp desc,DELTA asc
